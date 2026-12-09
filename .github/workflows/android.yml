@@ -23,6 +23,13 @@ jobs:
         run: npx cap sync android
       - name: Generate icons and splash
         run: npx --yes @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#0b0d10' --iconBackgroundColorDark '#0b0d10' --splashBackgroundColor '#0b0d10' --splashBackgroundColorDark '#0b0d10' || true
+      - name: Shrink splash PNGs
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pngquant
+          find android/app/src/main/res -name 'splash*.png' | while read f; do
+            convert "$f" -resize '1080x1080>' "$f" || true
+            pngquant --force --quality=60-85 --ext .png "$f" || true
+          done
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
