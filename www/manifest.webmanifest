@@ -1,0 +1,12 @@
+{
+  "name": "Market Taps",
+  "short_name": "MarketTaps",
+  "description": "Listings + AI social media content studio. Draft-first, free, phone-first.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {"src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

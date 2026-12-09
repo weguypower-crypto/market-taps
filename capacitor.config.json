@@ -1,0 +1,7 @@
+{
+  "appId": "com.weguypower.markettaps",
+  "appName": "Market Taps",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
