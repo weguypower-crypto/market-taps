@@ -1,0 +1,67 @@
+name: craft-test
+on:
+  workflow_dispatch:
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  craft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Install and check auth
+        run: |
+          set +e
+          mkdir -p "$HOME/ca" && cd "$HOME/ca"
+          curl -fsSL -o ca.tgz https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-x86_64.tar.gz
+          echo "curl_exit=$?"
+          tar xzf ca.tgz
+          CA="$HOME/ca/craft-anything-0.7.0-linux-x86_64/bin/craft-anything-cli"
+          echo "CA=$CA"
+          "$CA" --version
+          node --version
+          python3 --version
+          which google-chrome chromium chromium-browser 2>&1
+          npm install -g @github/copilot
+          copilot --version
+          echo "token_prefix=${GITHUB_TOKEN:0:4}"
+          echo "=== copilot auth test ==="
+          copilot -p 'Reply with exactly OK' 2>&1 | tail -20
+          echo "copilot_exit=$?"
+          echo "=== doctor ==="
+          "$CA" doctor 2>&1 | tail -80
+          echo "=== rebuild help ==="
+          "$CA" rebuild --help 2>&1 | head -60
+          echo VERSIONS_DONE
+
+      - name: Build snake game
+        run: |
+          set +e
+          CA="$HOME/ca/craft-anything-0.7.0-linux-x86_64/bin/craft-anything-cli"
+          REQ="Make a playable snake game: arrow keys move the snake, eating food grows it, a score is shown, hitting a wall or yourself ends the game with a game over screen. One self-contained index.html, no build step."
+          mkdir -p "$HOME/proj"
+          echo "=== attempt with --rounds 0 ==="
+          timeout 900 "$CA" rebuild - "$REQ" --rounds 0 --allow-run --projects-dir "$HOME/proj" --format text > /tmp/r1.log 2>&1
+          rc=$?
+          echo "rounds_attempt_exit=$rc"
+          tail -80 /tmp/r1.log
+          if [ $rc -ne 0 ]; then
+            echo "=== fallback without --rounds ==="
+            timeout 900 "$CA" rebuild - "$REQ" --allow-run --projects-dir "$HOME/proj" --format text > /tmp/r2.log 2>&1
+            echo "fallback_exit=$?"
+            tail -100 /tmp/r2.log
+          fi
+          echo "=== files produced ==="
+          find "$HOME/proj" -type f | head -60
+          echo "=== index.html ==="
+          find "$HOME/proj" -name 'index.html' -exec ls -l {} \;
+          find "$HOME/proj" -name 'index.html' -exec head -c 600 {} \;
+          echo BUILD_DONE
+
+      - name: Upload output
+        uses: actions/upload-artifact@v4
+        with:
+          name: craft-output
+          path: /home/runner/proj
+          if-no-files-found: warn
