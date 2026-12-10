@@ -1,0 +1,53 @@
+name: craft-build2
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install tools
+        run: |
+          set +e
+          mkdir -p "$HOME/ca" && cd "$HOME/ca"
+          curl -fsSL -o ca.tgz https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-x86_64.tar.gz
+          tar xzf ca.tgz
+          npm install -g @github/copilot
+          copilot --version
+          echo INSTALL_DONE
+
+      - name: Device login
+        run: |
+          set +e
+          unset GITHUB_TOKEN GH_TOKEN COPILOT_GITHUB_TOKEN
+          printf 'y\ny\ny\n' | copilot login > /tmp/login.log 2>&1 &
+          sleep 12
+          echo "=== login log ==="
+          cat /tmp/login.log
+          for i in $(seq 1 100); do
+            if ! pgrep -f "copilot login" > /dev/null; then echo "login process exited"; break; fi
+            sleep 5
+          done
+          echo "=== final login log ==="
+          cat /tmp/login.log
+          echo "=== copilot home ==="
+          ls -la "$HOME/.copilot" 2>&1
+          echo "=== auth check ==="
+          copilot -p 'Reply with exactly OK' 2>&1 | tail -5
+          echo LOGIN_STEP_DONE
+
+      - name: Build snake game
+        run: |
+          set +e
+          CA="$HOME/ca/craft-anything-0.7.0-linux-x86_64/bin/craft-anything-cli"
+          REQ="Make a playable snake game: arrow keys move, eating food grows the snake, a score is shown, hitting a wall or yourself ends the game with a game over screen. One self-contained index.html, no build step."
+          mkdir -p "$HOME/proj"
+          timeout 1200 "$CA" rebuild - "$REQ" --rounds 0 --allow-run --projects-dir "$HOME/proj" --format text > /tmp/b.log 2>&1
+          echo "build_exit=$?"
+          tail -60 /tmp/b.log
+          echo "=== html files ==="
+          find "$HOME/proj" -name '*.html' -exec ls -l {} \;
+          echo "=== index.html contents ==="
+          find "$HOME/proj" -name 'index.html' -exec cat {} \;
+          echo BUILD_STEP_DONE
