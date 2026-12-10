@@ -1,0 +1,8 @@
+{
+  "name": "craft-test",
+  "postCreateCommand": [
+    "bash",
+    "-lc",
+    "set -x; mkdir -p $HOME/ca; cd $HOME/ca; curl -fsSL -o ca.tgz https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-x86_64.tar.gz; tar xzf ca.tgz; CA=$HOME/ca/craft-anything-0.7.0-linux-x86_64/bin/craft-anything-cli; $CA --version; npm install -g @github/copilot; copilot --version; echo TOKEN_PREFIX=${GITHUB_TOKEN:0:4}; copilot -p 'Reply with exactly OK' 2>&1 | tail -20; $CA doctor 2>&1 | tail -60; echo CRAFT_SETUP_DONE"
+  ]
+}
